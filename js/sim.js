@@ -2,18 +2,18 @@
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Amounts inside the simulation are in units of ₹10, so games saved before the switch to rupees still load.
-const RUPEE = 10;
+let RUPEE = 10; // changes only when the player enters their own order value
 const money = n => { const v = Math.round(n * RUPEE); if (Math.abs(v) >= 1e7) return (v < 0 ? '−₹' : '₹') + (Math.abs(v) / 1e7).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' crore'; return (v < 0 ? '−₹' : '₹') + Math.abs(v).toLocaleString('en-IN'); };
 const bus = { h: {}, on(e, f) { (this.h[e] ||= []).push(f); }, emit(e, ...a) { (this.h[e] || []).forEach(f => f(...a)); } };
 let S = null;
 const SAVE = 'shopfront-save-1';
 
-function newGame({ type, name, color, founder }) {
+function newGame({ type, name, color, founder, real, guide }) {
   S = { v: 1, type, name, color, day: 1, min: 510, phase: 'day', cash: 9000, loan: 0, rep: 52, aw: 18, price: 1, stage: 1, lot: 0,
     style: 'even', hours: 'std', qual: 'std', aud: 'locals', auto: true, insured: false, equity: 0, rentX: 1,
     rooms: [], staff: [], cands: [], setups: {}, ventures: [], camps: [], mods: [], contracts: [], later: [], seen: {}, done: [], project: null, rd: 0,
     queue: [], work: 0, nid: 1, stock: 0, total: 0, goal: 0, books: [], led: null, stats: { served: 0, lost: 0, campaigns: 0, bestDay: 0 },
-    today: { served: 0, lost: 0, stockout: 0, wait: 0 }, event: null, result: null, plan: [], weather: 'sun', pow: {}, over: false, profitWeek: 0, negDays: 0 };
+    today: { served: 0, lost: 0, stockout: 0, wait: 0 }, event: null, result: null, plan: [], weather: 'sun', pow: {}, over: false, profitWeek: 0, negDays: 0, real: type === 'pack' && real || null, guide: { on: !!guide, step: 0, seen: {} } };
   S.stock = Math.round(stockCap());
   S.led = blankLedger(); trackInit();
   S.staff.push({ id: S.nid++, founder: true, name: founder || 'You', first: founder || 'You', role: 'ops', skill: 4, energy: 100, morale: 80, trait: 'quick', wage: 0, days: 0, look: newLook(), away: 0 });
@@ -24,10 +24,10 @@ const newLook = () => ({ skin: pick(['#f6d3b8', '#e6b48c', '#c98d62', '#9a6440',
 // counters for the KPI pages: a arrivals, s sold and r income by channel, hi/ho arrivals and hand-overs by hour
 const blankK = () => ({ a: {}, s: {}, r: {}, sat: 0, n: 0, lw: 0, ls: 0, lc: 0, hand: 0, cu: 0, ok: 0, miss: 0, used: 0, mat: 0, av: 0, rush: 0, exo: 0, exr: 0, hi: Array(14).fill(0), ho: Array(14).fill(0), loan: 0, sold: 0, open: S.cash });
 const hourAt = () => clamp(Math.floor(S.min / 60) - 8, 0, 13);
-const trackInit = () => { S.kp ||= blankK(); S.campLog ||= []; S.tg ||= {}; Biz.init(); Big.init(); };
+const trackInit = () => { S.kp ||= blankK(); S.campLog ||= []; S.tg ||= {}; Biz.init(); Big.init(); Life.init(); };
 const blankLedger = () => ({ day: S.day, rev: {}, exp: {}, invest: 0 });
 
-const T = () => TYPES[S.type];
+const T = () => S.real ? Real.t() : TYPES[S.type];
 const stockCap = () => (Mod.has('shelf') ? 1.3 : 1) * (T().base * 2 + S.rooms.filter(r => r.k === 'store').reduce((a, r) => a + T().base * (.8 + r.lv * .9), 0));
 const lot = () => LOTS[S.lot];
 const roomsOf = k => S.rooms.filter(r => r.k === k);
@@ -41,7 +41,7 @@ function eff(p) {
   if (!here(p) || (p.lateTill || 0) > S.min) return 0;
   const seat = S.seat?.[p.id], room = seat && S.rooms.find(r => r.id === seat.room);
   return (.5 + p.skill * .1) * (.5 + p.energy / 200) * (.6 + p.morale / 175) * (p.trait === 'quick' ? 1.12 : p.trait === 'picky' ? .92 : 1)
-    * (room ? 1 + (room.lv - 1) * .16 : .5) * (1 + Math.min(.24, lvSum('meet') * .08));
+    * (room ? 1 + (room.lv - 1) * .16 : .5) * (1 + Math.min(.24, lvSum('meet') * .08)) * (Life.m[p.id] || 1);
 }
 function recalc() {
   S.seat = {};
@@ -51,14 +51,14 @@ function recalc() {
   }
   powers();
 }
-function powers() { for (const r in ROLES) S.pow[r] = S.staff.filter(p => p.role === r).reduce((a, p) => a + eff(p), 0); }
+function powers() { Life.prep(); for (const r in ROLES) S.pow[r] = S.staff.filter(p => p.role === r).reduce((a, p) => a + eff(p), 0); }
 // Every department whose room can be built always has an applicant, so no job is left to luck.
 const openRoles = () => Object.keys(ROLES).filter(r => S.stage >= (ROOMS[r]?.stage || 1));
 function newCand(role) {
     const first = pick(NAMES), trait = pick(Object.keys(TRAITS));
     const skill = +clamp(rnd(1.6, 4.4) + S.stage * .45 + (S.pow.ppl || 0) * .7, 1, 9).toFixed(1);
     const wage = Math.round((52 + skill * 13) * (S.type === 'studio' ? 1.15 : 1) * (trait === 'late' ? .8 : 1) * rnd(.92, 1.1));
-    return { id: S.nid++, name: first + ' ' + pick(SURN), first, role, skill, energy: 95, morale: 72, trait, wage, base: wage, days: 0, look: newLook(), away: 0 };
+    return Life.person({ id: S.nid++, name: first + ' ' + pick(SURN), first, role, skill, energy: 95, morale: 72, trait, wage, base: wage, days: 0, look: newLook(), away: 0 });
 }
 function newCands() { S.cands = ['ops', ...openRoles()].map(newCand); }
 function fillCands() { openRoles().forEach(r => { if (!S.cands.some(c => c.role === r)) S.cands.push(newCand(r)); }); }
@@ -67,13 +67,14 @@ function advertise(role) { if (!openRoles().includes(role) || !spend(adCost(), '
 const fee = c => c.wage * 2;
 function hire(id) {
   const c = S.cands.find(c => c.id === id);
+  if (Chal.full()) { log(`This challenge allows a team of ${Chal.cur().max}, you included.`, 'bad'); bus.emit('deny'); return; }
   if (!c || !spend(fee(c), `Hired ${c.first}`, 'hiring')) return;
-  S.cands = S.cands.filter(x => x !== c); S.staff.push(c); recalc();
+  S.cands = S.cands.filter(x => x !== c); c.d0 = S.done.length; S.staff.push(c); recalc();
   bus.emit('hire', c); log(`${c.first} joins ${ROLES[c.role].name.toLowerCase()}.`, 'good');
 }
 function fire(id) {
   const p = S.staff.find(p => p.id === id); if (!p || p.founder) return;
-  S.staff = S.staff.filter(x => x !== p); S.ventures.forEach(v => { if (v.mgr === id) v.mgr = null; }); recalc(); bus.emit('gone', id);
+  Life.left(p); S.staff = S.staff.filter(x => x !== p); S.ventures.forEach(v => { if (v.mgr === id) v.mgr = null; }); recalc(); bus.emit('gone', id);
 }
 
 // --- money ----------------------------------------------------------------
@@ -114,7 +115,7 @@ const totalDemand = () => (demand() + Object.keys(S.setups).reduce((a, k) => a +
 
 // --- event helpers --------------------------------------------------------
 const G = {
-  k: n => Math.round(n * Math.max(1, Math.min(9, S.books.length ? S.books.slice(-4).reduce((a, b) => a + b.revT, 0) / Math.min(4, S.books.length) / 750 : 1)) / 10) * 10,
+  k: n => Math.round(n * Math.max(1, Math.min(9, S.books.length ? S.books.slice(-4).reduce((a, b) => a + b.revT, 0) / Math.min(4, S.books.length) / 750 / Real.f() : 1)) / 10) * 10,
   cash(n, why, cat = 'other') { book(n > 0 && cat === 'other' ? 'other income' : cat, n); bus.emit('money', n); },
   rep(n) { S.rep = clamp(S.rep + n, 0, 100); }, aware(n) { S.aw = clamp(S.aw + n, 0, 100); },
   each(id, f) { S.staff.filter(p => id ? p.id === id : true).forEach(f); },
@@ -199,7 +200,7 @@ function serve(o) {
   if (o.x) { q.exo += o.x; q.exr += amt * o.x; o.cs.forEach(([id, f]) => { const c = S.camps.find(c => c.id === id); if (c) { c.o = (c.o || 0) + f; c.r = (c.r || 0) + f * amt; } }); }
   S.rep = clamp(S.rep + (sat - S.rep) * .32 / T().base, 0, 100); bus.emit('served', o.id, amt, sat, o.ch);
 }
-function finishContract(c) { S.contracts.splice(S.contracts.indexOf(c), 1); S.kp.ok++; book('contracts', c.pay); S.total += c.pay; G.rep(3); log(`${c.name} delivered. ${money(c.pay)} paid.`, 'good'); bus.emit('money', c.pay); }
+function finishContract(c) { S.contracts.splice(S.contracts.indexOf(c), 1); S.kp.ok++; if (c.credit) { G.rep(3); G.later('creditdue', { who: c.name, pay: c.credit, r: chance(.72 + Math.min(.15, S.pow.fin * .06)) }, 7); log(`${c.name} delivered. They pay ${money(c.credit)} in a week.`, 'good'); return; } book('contracts', c.pay); S.total += c.pay; G.rep(3); log(`${c.name} delivered. ${money(c.pay)} paid.`, 'good'); bus.emit('money', c.pay); }
 
 // what moves awareness each night
 const awParts = () => [['Word of mouth from your reputation', (S.rep - 50) * .03], ['Your marketing team', S.pow.mkt * 3 * (1 - S.aw / 100)], ['Campaigns running', S.camps.reduce((a, c) => a + CAMPAIGNS[c.id].aw * (1 + S.pow.mkt * .25) * (1 - S.aw / 130), 0)], ['Regulars bringing friends', S.setups.club?.on ? 1 : 0], ['Strategy, tactics and brand', Biz.sum('aw') * (1 - S.aw / 130)], ['People forgetting you', -Math.max(0, S.aw - 8) * .045]];
@@ -210,8 +211,8 @@ function endDay() {
   const up = Object.keys(S.setups).filter(k => S.setups[k].on).reduce((a, k) => a + SETUPS[k].up * SIZES[S.setups[k].size][1], 0); if (up) book('setup costs', -up);
   if (S.insured) book('insurance', -G.k(28)); if (S.loan) book('loan interest', -S.loan * loanRate());
   S.ventures.forEach(v => { const p = ventureProfit(v) * Big.ventX(v) * rnd(.7, 1.3); v.last = Math.round(p); book(p >= 0 ? 'other businesses' : 'other businesses', p); if (p > 0) S.total += p; });
-  S.contracts.filter(c => c.due <= S.day).forEach(c => { S.contracts.splice(S.contracts.indexOf(c), 1); G.rep(-7); S.kp.miss++; book('penalties', -c.pay * .15); log(`${c.name} missed its deadline.`, 'bad'); });
-  Big.endDay(); let profit = profitOf(S.led); S.profitWeek += profit;
+  S.contracts.filter(c => c.due <= S.day).forEach(c => { S.contracts.splice(S.contracts.indexOf(c), 1); G.rep(-7); S.kp.miss++; book('penalties', -(c.pay + (c.credit || 0)) * .15 - (c.adv || 0)); log(`${c.name} missed its deadline.`, 'bad'); });
+  Big.endDay(); Life.endDay(); let profit = profitOf(S.led); S.profitWeek += profit;
   if (S.equity && profit > 0) book('investor share', -profit * S.equity);
   if (S.day % 7 === 0) { if (S.profitWeek > 0) book('tax', -S.profitWeek * taxRate()); S.profitWeek = 0; }
   // slow-moving departments
@@ -223,13 +224,13 @@ function endDay() {
     p.days++;
     if (here(p)) p.skill = +clamp(p.skill + (.045 + Biz.sum('learn')) * (Mod.has('coach') ? 1.4 : 1) * (p.trait === 'hungry' ? 1.7 : 1) * (mentor && p.trait !== 'mentor' ? 1.4 : 1), 1, 10).toFixed(3);
     p.energy = clamp(p.energy + 38 + Math.min(18, lvSum('brk') * 7), 0, 100);
-    const target = 56 + Biz.sum('mor') + (Mod.has('heart') ? 6 : 0) + Math.min(16, lvSum('brk') * 6) + Math.min(14, S.pow.ppl * 7) + Math.min(9, lvSum('garden') * 3) + sunny * 4 + (S.hours === 'long' ? -12 : S.hours === 'short' ? 6 : 0) + (S.seat[p.id] || p.venture ? 0 : -14) + (p.founder ? 15 : clamp((p.wage / p.base - 1) * 60, 0, 15) - Math.min(14, p.days * (p.trait === 'hungry' ? .7 : .25)));
+    const target = 56 + Biz.sum('mor') + (Mod.has('heart') ? 6 : 0) + Math.min(16, lvSum('brk') * 6) + Math.min(14, S.pow.ppl * 7) + Math.min(9, lvSum('garden') * 3) + sunny * 4 + (S.hours === 'long' ? -12 : S.hours === 'short' ? 6 : 0) + (S.seat[p.id] || p.venture ? 0 : -14) + (p.founder ? 15 : clamp((p.wage / p.base - 1) * 60, 0, 15) - Math.min(14, p.days * (p.trait === 'hungry' ? .7 : .25))) + Life.mood(p);
     p.morale = clamp(p.morale + (target - p.morale) * .22, 0, 100);
   });
   for (const p of G.crew()) if (p.morale < 24 && chance(.35)) { log(`${p.first} has resigned. Morale was too low.`, 'bad'); fire(p.id); break; }
   const l = S.led; S.books.push({ day: S.day, rev: l.rev, exp: l.exp, invest: l.invest, profit: profitOf(l), revT: sum(l.rev) - (l.rev.funding || 0), cash: S.cash, served: S.today.served, lost: S.today.lost, stockout: S.today.stockout, wait: S.today.served ? S.today.wait / S.today.served : 0, rep: S.rep, aw: S.aw, k: Object.assign(kp, { stock: S.stock + (S.reserve || 0), mor: teamMean('morale'), en: teamMean('energy'), sk: teamMean('skill'), sh: Mod.shares()[0][1], debt: S.loan / loanMax(), desk: (l => l.filter(p => S.seat[p.id]).length / Math.max(1, l.length))(S.staff.filter(p => !p.venture)), risk: S.staff.filter(p => !p.founder && p.morale < 35).length, np: S.done.length, dsc: S.designs.length ? S.designs.reduce((a, d) => a + d.score, 0) / S.designs.length : null }) });
   if (S.books.length > 60) S.books.shift(); (S.hist ||= []).push([S.day, Math.round(sum(l.rev) - (l.rev.funding || 0)), Math.round(profitOf(l)), Math.round(S.cash), S.today.served]); if (S.hist.length > 2000) S.hist.shift();
-  Big.after(); S.stats.bestDay = Math.max(S.stats.bestDay, profitOf(l)); S.phase = 'night'; Big.c = null;
+  Chal.endDay(kp); Big.after(); S.stats.bestDay = Math.max(S.stats.bestDay, profitOf(l)); S.phase = 'night'; Big.c = null;
   S.led = { ...blankLedger(), day: S.day + 1, eve: true }; S.kp = blankK(); // money spent this evening belongs to tomorrow
   recalc();
   checkProgress(); bus.emit('night'); save();
@@ -237,7 +238,7 @@ function endDay() {
 function startDay() {
   S.day++; S.phase = 'day'; S.min = HOURS[S.hours].open - 30; if (!S.led?.eve) { S.led = blankLedger(); S.kp = blankK(); } delete S.led.eve; S.today = { served: 0, lost: 0, stockout: 0, wait: 0 }; S.work = 0; S.warned = false;
   S.mods = S.mods.filter(m => m.until >= S.day); S.weather = pick(['sun', 'sun', 'sun', 'cloud', 'cloud', 'rain']); S.seat = S.seat || {};
-  Mod.startDay(); Biz.startDay(); if (S.auto) restock(); Big.startDay();
+  Mod.startDay(); Life.startDay(); Biz.startDay(); if (S.auto) restock(); Big.startDay();
   for (const p of G.crew()) { p.lateTill = 0;
     if (chance(.028 / (1 + S.pow.ppl))) { p.away = S.day; log(`${p.first} is off sick today.`, 'bad'); }
     else if (chance(p.trait === 'late' ? .3 : .04)) { p.lateTill = HOURS[S.hours].open + 75; log(`${p.first} is running late.`, 'day'); } }
@@ -253,10 +254,11 @@ const ventureProfit = v => VENTURE.base * (.35 + S.rep / 130 + S.aw / 260) * (()
 function stageNeeds(n = S.stage) {
   const s = STAGES[n]; if (!s) return [];
   const depts = new Set(S.staff.map(p => p.role)).size;
-  return [['Total sales', S.total, s.rev, money], ['Team size', S.staff.length, s.team], ['Reputation', S.rep, s.rep], ['Departments staffed', depts, s.depts], ['Setups open', Object.keys(S.setups).length, s.setups], ['Other businesses', S.ventures.length, s.ventures], ['Branches', Big.branches(), s.br], ['Cities and countries', Big.cities(), s.cty], ['Countries abroad', Big.cities(true), s.abr], ['Brand strength', S.big.eq, s.brd]].filter(x => x[2]);
+  return [['Total sales', S.total, s.rev * Real.f(), money], ['Team size', S.staff.length, s.team], ['Reputation', S.rep, s.rep], ['Departments staffed', depts, s.depts], ['Setups open', Object.keys(S.setups).length, s.setups], ['Other businesses', S.ventures.length, s.ventures], ['Branches', Big.branches(), s.br], ['Cities and countries', Big.cities(), s.cty], ['Countries abroad', Big.cities(true), s.abr], ['Brand strength', S.big.eq, s.brd]].filter(x => x[2]);
 }
 function checkProgress() {
-  const g = GOALS[S.goal]; if (g?.ok(S)) { S.goal++; book('goal rewards', g.r); log(`Goal reached: ${g.t}. ${money(g.r)} reward.`, 'good'); bus.emit('goal', g); return checkProgress(); }
+  Guide.check();
+  const g = GOALS[S.goal]; if (g?.ok(S)) { S.goal++; book('goal rewards', g.r); log(`Goal reached: ${rupees(g.t)}. ${money(g.r)} reward.`, 'good'); bus.emit('goal', g); return checkProgress(); }
   if (S.stage < STAGES.length && stageNeeds().every(x => x[1] >= x[2])) { S.stage++; bus.emit('stage', S.stage); log(`You are now a ${STAGES[S.stage - 1].name.toLowerCase()}.`, 'good'); newCands(); }
 }
 const campCost = c => Math.round(G.k(c.cost) * (Mod.has('voice') ? .75 : 1));
@@ -266,9 +268,9 @@ const act = {
   venture(type) { if (!spend(ventureCost(), 'New business', 'build')) return; S.ventures.push({ id: S.nid++, type, mgr: null, last: 0 }); bus.emit('world'); log(`Your ${TYPES[type].name.toLowerCase()} is open. Give it a manager.`, 'good'); },
   manager(vid, pid) { const v = S.ventures.find(v => v.id === vid); S.staff.forEach(p => { if (p.id === v.mgr) p.venture = null; }); v.mgr = pid || null; const p = S.staff.find(p => p.id === pid); if (p) { S.ventures.forEach(o => { if (o !== v && o.mgr === pid) o.mgr = null; }); p.venture = vid; bus.emit('home', pid); } recalc(); },
   loan(n) { if (n > 0 && S.loan + n > loanMax()) return; if (n < 0) { n = -Math.min(-n, S.loan, Math.max(0, S.cash)); } S.loan += n; S.cash += n; S.kp.loan += n; bus.emit('money', n); },
-  train(id) { const p = S.staff.find(p => p.id === id); if (p.trained === S.day || !spend(trainCost(p), 'Training', 'hiring')) return; p.trained = S.day; G.skill(id, .6); G.energy(-12, id); G.morale(4, id); bus.emit('say', id, 'Learned something!'); },
+  train(id) { const p = S.staff.find(p => p.id === id); if (p.trained === S.day || !spend(trainCost(p), 'Training', 'hiring')) return; p.trained = S.day; p.tr = (p.tr || 0) + 1; G.skill(id, .6); G.energy(-12, id); G.morale(4, id); bus.emit('say', id, 'Learned something!'); },
   praise(id) { const p = S.staff.find(p => p.id === id); if (p.praised === S.day) return; p.praised = S.day; G.morale(5, id); bus.emit('say', id, 'Thank you!'); },
-  bump(id) { G.wage(id, 1.1); G.morale(10, id); bus.emit('say', id, 'I appreciate it!'); },
+  bump(id) { Life.mem(id, 'Got a raise'); G.wage(id, 1.1); G.morale(10, id); bus.emit('say', id, 'I appreciate it!'); },
   lot() { const l = LOTS[S.lot + 1]; if (l && S.stage >= l.stage && spend(l.cost, l.name, 'build')) { S.lot++; bus.emit('world'); log(`You now own the ${l.name.toLowerCase()}.`, 'good'); } },
   upgrade(id) { const r = S.rooms.find(r => r.id === id); if (r && r.lv < 3 && spend(upCost(r), 'Upgrade', 'build')) { r.lv++; recalc(); bus.emit('world'); } },
   sell(id) { const r = S.rooms.find(r => r.id === id); if (!r || (r.k === 'shop' && roomsOf('shop').length < 2)) return; S.rooms = S.rooms.filter(x => x !== r); S.cash += Math.round(ROOMS[r.k].cost * .5); S.kp.sold += Math.round(ROOMS[r.k].cost * .5); S.stock = Math.min(S.stock, Math.round(stockCap())); recalc(); bus.emit('world'); }

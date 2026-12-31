@@ -139,6 +139,7 @@ const W = {
     }
     const g = k.build(); const l = this.label(roomName(r.k, S.type), Math.min(d.w - .3, 4), .5, { fg: r.k === 'garden' ? '#2c5a2c' : r.lv > 1 ? '#fff' : '#5a4a5e', size: .8 }); l.rotation.x = -Math.PI / 2; l.position.set(d.w / 2, .09, d.d - .3); if (r.k === 'store' || r.k === 'garden') l.position.x -= 0; g.add(l);
     if (info.line) { g.userData.line = [0, 1, 2, 3].map(() => { const b = new Kit(); carton(b, 0, 0, 0, .42); const m = b.build(); g.add(m); return m; }); }
+    if (r.k === 'make') this.machines(g);
     g.userData.info = info; g.position.set(r.x, .02, r.z); return g;
   },
   rebuild() {
@@ -175,7 +176,7 @@ const W = {
     if (hq) { const p = new Kit(), h = 4 + hq * 4, bw = 4.6 + hq * .4; p.box(bw, h, 5, S.color, 0, -.2, 0); for (let y = 1; y < h - 1; y += 1.5) for (let x = -bw / 2 + .7; x < bw / 2 - .3; x += 1.15) p.box(.72, .85, .1, (x * 7 + y * 3 | 0) % 3 ? '#cfeefa' : '#ffe9a8', x, y, 2.5, 0, true); p.box(bw + .4, .35, 5.4, '#fff', 0, h - .2, 0); p.box(1.6, 1.4, .12, DARK, 0, -.1, 2.52); p.cyl(.08, .08, 2, DARK, 0, h, 0); p.ball(.2, '#ffcb3d', 0, h + 2.1, 0, true); const g = p.build(), l = this.label(S.name, bw - .6, 1, { size: .7 }); l.position.set(0, h - .9, 2.62); g.add(l); g.position.set(36.6, 0, 13); this.biz.add(g); }
     if (fc) { const p = new Kit(), fw = 4 + fc * 1.8; p.box(fw, 3, 5, '#d8dbe8', 0, -.2, 0); for (let i = 0; i < 2 + fc; i++) p.add(new THREE.BoxGeometry(fw / (2 + fc) - .1, .25, 5.3), S.color, -fw / 2 + (i + .5) * fw / (2 + fc), 3.2, 0, 0); for (let i = 0; i < fc; i++) p.cyl(.35, .45, 3.4, '#f3eee6', -fw / 2 + 1 + i * 1.4, 2.6, -1.2); for (let i = 0; i < 1 + fc; i++) p.box(1.5, 1.9, .1, DARK, -fw / 2 + 1.4 + i * 2.2, -.1, 2.52); const g = p.build(); g.rotation.y = -Math.PI / 2; g.position.set(36.6, 0, 3.6); this.biz.add(g); }
     S.rooms.forEach(r => { const g = this.room(r); this.rooms.set(r.id, g); this.scene.add(g); });
-    this.nav(); this.people.forEach(p => { p.path = null; p.goal = null; }); this.cust.forEach(c => { if (!c.leaving) c.goal = null; });
+    this.scenery(); this.nav(); this.people.forEach(p => { p.path = null; p.goal = null; }); this.cust.forEach(c => { if (!c.leaving) c.goal = null; });
   },
 
   // Walking -----------------------------------------------------------------
@@ -312,6 +313,7 @@ const W = {
     this.wet.visible = !!(S && S.weather === 'rain' && S.phase === 'day'); if (this.wet.visible) this.wet.position.y = -(this.t * 14 % 6);
     if (S) { const live = this.speed > 0 ? dt : 0; if (live || S.phase === 'night') { this.staffStep(dt); this.custStep(dt); }
       this.rooms.forEach(g => g.userData.line?.forEach((m, i) => { const u = (this.t * .35 * Math.min(2, this.speed) + i * .9) % 3.4; m.position.set(.5 + u, .66, 2.5); m.visible = S.phase === 'day'; })); }
+    this.liveStep(dt);
     this.floats = this.floats.filter(f => { f.life -= dt; if (f.life <= 0) { f.el.remove(); return false; } const s = this.screen(f.pos.x, f.y + (1 - f.life / f.max) * f.rise, f.pos.z); f.el.style.transform = `translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) translate(-50%,-100%)`; f.el.style.opacity = Math.min(1, f.life * 2.5); return true; });
     this.r.render(this.scene, this.camera);
   }
