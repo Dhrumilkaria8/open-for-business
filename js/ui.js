@@ -152,6 +152,7 @@ bus.on('goal', () => { sfx.win(); }); bus.on('lesson', () => sfx.win()); bus.on(
 const chalCard = () => { show('chal', Chal.card()); document.fonts.load('600 40px Figtree').finally(() => Chal.draw()); Chal.draw(); };
 bus.on('chal', () => { if (!running || !S?.chal?.end || S.over) return; if (S.chal.end.win) sfx.win(); S.chal.show = 1; chalCard(); });
 const startNew = (o, k) => { newGame(o); if (k) Chal.begin(k); enter(true); };
+const swapTo = k => { const o = { type: S.type, color: S.color, name: S.name, founder: S.staff.find(p => p.founder).name }; save(); Play.close(); if (place) endPlace(); show(null, ''); startNew(o, k); }; // leave this game saved and start a challenge
 const opts = () => ({ type: pickd.type, color: pickd.color, name: pickd.name.trim() || SUGGEST[pickd.type], founder: pickd.founder.trim(), guide: pickd.guide });
 const nums = () => { show('nums', Real.html()); }; bus.on('deny', () => sfx.no()); bus.on('hire', () => sfx.build()); bus.on('launch', () => sfx.win());
 bus.on('log', m => { const e = document.createElement('div'); e.className = m.tone; e.textContent = m.text; const f = $('#feed'); f.append(e); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => e.remove(), 8000); });
@@ -173,8 +174,8 @@ const A = {
     if (a === 'lgo') { const [k, v] = Guide.cur().go.split('|'); if (k === 'open' && panel === v && !sel) return; if (place) endPlace(); return A[k](v); }
     if (a === 'nums') { Real.start = null; Real.draft = { ...(S.real || Real.def()) }; return nums(); }
     if (a === 'real') { const r = b === 'go' ? Real.clean(Real.draft) : null; if (Real.start) { show(null, ''); return r ? startNew({ ...opts(), type: 'pack', real: r }) : 0; } if (r || S.real) { Real.apply(r); log(r ? 'The game now uses your numbers.' : 'Back to simple numbers.', 'good'); } show(null, ''); refresh(); return nightBar(); }
-    if (a === 'cgo') { show(null, ''); return startNew(opts(), b); }
-    if (a === 'ccard') return modal && modal !== 'night' ? 0 : chalCard(); if (a === 'cshare') return Chal.share(); if (a === 'cagain') { const o = { type: S.type, color: S.color, name: S.name, founder: S.staff.find(p => p.founder).name }, k = S.chal.k; save(); if (place) endPlace(); show(null, ''); return startNew(o, k); }
+    if (a === 'cgo') return running ? swapTo(b) : (show(null, ''), startNew(opts(), b));
+    if (a === 'ccard') return modal && modal !== 'night' ? 0 : chalCard(); if (a === 'cshare') return Chal.share(); if (a === 'cagain') return swapTo(S.chal.k);
     if (a === 'cdone') { S.chal.show = 0; if (S.phase === 'night') return report(); show(null, ''); return; }
     if (a === 'bk') return Backup.act(b); Life.act(x);
   },

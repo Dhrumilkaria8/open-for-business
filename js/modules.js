@@ -88,11 +88,13 @@ const Mod = {
 // Screens ------------------------------------------------------------------
 const MODS = {
   shift: ['Hands-on shift', '#cf4a1e', () => S.phase !== 'day' ? 'Opens in the morning' : `${Math.max(0, 2 - S.did.shift)} of 2 left today`], deals: ['Deal desk', '#7a46c9', () => `${S.leads.filter(l => !l.st).length} clients waiting`], supply: ['Supplier market', '#b87400', () => `Prices ${Math.abs(S.idx - 1) < .03 ? 'are normal' : `${Math.round(Math.abs(S.idx - 1) * 100)}% ${S.idx < 1 ? 'below' : 'above'} normal`}`],
-  design: ['Design studio', '#4c63e6', () => S.designs.length ? `${S.designs.length} of 3 designs on sale` : 'Nothing of your own on sale'], rivals: ['Rivals', '#cf2f68', () => S.stage < 2 ? 'Unlocks as a local favourite' : `You hold ${Math.round(Mod.shares()[0][1] * 100)}% of the town`], skills: ['Founder skills', '#0f7a67', () => { const p = Mod.points(); return `${p} skill point${p === 1 ? '' : 's'} to spend`; }]
+  design: ['Design studio', '#4c63e6', () => S.designs.length ? `${S.designs.length} of 3 designs on sale` : 'Nothing of your own on sale'], rivals: ['Rivals', '#cf2f68', () => S.stage < 2 ? 'Unlocks as a local favourite' : `You hold ${Math.round(Mod.shares()[0][1] * 100)}% of the town`], skills: ['Founder skills', '#0f7a67', () => { const p = Mod.points(); return `${p} skill point${p === 1 ? '' : 's'} to spend`; }],
+  chals: ['Challenges', '#2f6f9f', () => S.chal && !S.chal.end ? `${Chal.cur().n}: ${many2(Chal.left(), 'day')} left` : 'Five timed goals with stars and a score card']
 };
 const MODART = {
   shift: '<path d="M8 26l24-10 24 10v22L32 58 8 48z" fill="#e0a868"/><path d="M8 26l24 10v22L8 48z" fill="#c98a4b"/><path d="M8 26l24-10 24 10-24 10z" fill="#f3cd98"/><path d="M20 21l24 10v8l-5-2v-4L15 23z" fill="#fff"/>', deals: '<path d="M6 14h34v24H22l-9 9v-9H6z" fill="#fff"/><path d="M26 28h32v20h-6v9l-9-9H26z" fill="#ffd166"/><path d="M13 22h20M13 29h9" stroke="#7a46c9" stroke-width="4"/>',
   supply: '<path d="M6 54h52" stroke="#fff" stroke-width="4"/><rect x="10" y="34" width="14" height="18" fill="#fff"/><rect x="27" y="22" width="14" height="30" fill="#ffe3a3"/><rect x="44" y="10" width="14" height="42" fill="#ffcb3d"/>', design: '<path d="M10 54l4-14L44 10l10 10-30 30z" fill="#ffd166"/><path d="M44 10l10 10 4-5a5 5 0 000-6l-4-4a5 5 0 00-6 0z" fill="#ff8fa8"/><path d="M10 54l4-14 10 10z" fill="#fff"/>',
+  chals: '<path d="M18 8h28v18a14 14 0 01-28 0z" fill="#ffd166"/><path d="M18 13H8v6a10 10 0 0010 10M46 13h10v6a10 10 0 01-10 10" fill="none" stroke="#ffd166" stroke-width="5"/><path d="M28 38h8v10h-8z" fill="#ffb84d"/><path d="M18 48h28v9H18z" fill="#fff"/>',
   rivals: '<path d="M6 56V30h18v26z" fill="#fff"/><path d="M26 56V12h16v44z" fill="#ffd166"/><path d="M44 56V24h14v32z" fill="#ffb3cc"/><path d="M31 20h6M31 29h6M31 38h6" stroke="#cf2f68" stroke-width="4"/>', skills: '<path d="M32 6l8 17 18 2-13 13 3 19-16-9-16 9 3-19L6 25l18-2z" fill="#ffd166"/>'
 };
 const Play = {
@@ -102,9 +104,10 @@ const Play = {
   html() { return this.card(this.cur, this[this.cur || 'hub']()); },
   hub() {
     const n = S.missions.filter(m => m.done).length;
-    return `<div class="mods">${Object.entries(MODS).map(([k, [t, c, s]]) => `<button data-a="mx" data-id="open|${k}" style="background:${c}" ${k === 'rivals' && S.stage < 2 ? 'disabled' : ''}><svg viewBox="0 0 64 64" aria-hidden="true">${MODART[k]}</svg><b>${t}</b><span>${s()}</span></button>`).join('')}</div>
+    return `<div class="mods">${Object.entries(MODS).map(([k, [t, c, s]]) => `<button data-a="mx" data-id="open|${k}" ${k === 'chals' ? 'class="wide"' : ''} style="background:${c}" ${k === 'rivals' && S.stage < 2 ? 'disabled' : ''}><svg viewBox="0 0 64 64" aria-hidden="true">${MODART[k]}</svg><b>${t}</b><span>${s()}</span></button>`).join('')}</div>
       <h3>Today's missions, ${n} of 3 done</h3>${S.missions.map(m => { const d = MISSIONS[m.k], v = Math.min(m.n, d.v()); return `<div class="todo"><p><b>${d.t(m)}</b>${m.n > 2 && !m.done ? `<span class="bar" style="margin-top:6px;max-width:320px"><u style="width:${v / m.n * 100}%"></u></span>` : ''}</p><b class="${m.done ? 'good' : ''}">${m.done ? 'Done' : d.night ? `Checked tonight, ${money(m.r)}` : money(m.r)}</b></div>`; }).join('')}<p class="note">Finish all three for a skill point. New missions arrive every morning.</p>`;
   },
+  chals() { return `${S.chal && !S.chal.end ? `<div class="chnow">${Chal.chip()}</div>` : ''}${Chal.body(S.type, true)}`; },
   // Hands-on shift
   glyph(step, i, on = true) {
     const c = KIT[S.type].s[step][1][i][1], id = `g${step}${i}`; if (!on) return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="44" height="44" rx="8" fill="none" stroke="#b9aec6" stroke-width="3" stroke-dasharray="6 6"/></svg>';
