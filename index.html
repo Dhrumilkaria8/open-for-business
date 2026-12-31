@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Open for business</title>
+<meta name="description" content="A 3D business simulation and tycoon game. Choose a company, such as a packaging maker or coffee bar, then build rooms, arrange departments on a floor plan, hire a team, run each department and handle situations. A business plan adds strategies, daily tactics, seasons, regular clients, machines and manager rules. Grow to a global company with branches in many cities, franchises, factories, brand building, research, takeovers and a stock market listing. A Play hub adds mini games, a supplier market, product design, rivals and daily missions. Detailed KPI pages for marketing, operations, finance, people and product show results in rupees and every business is saved.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<main id="game"><canvas id="view" aria-label="3D view of your business"></canvas><div id="floats" aria-hidden="true"></div>
+  <header id="top" hidden>
+    <div class="plate"><b id="bizname"></b><span id="stagename"></span></div>
+    <div class="cash"><b data-live="cash"></b><span data-live="today"></span></div>
+    <div class="meters"><div title="How happy customers are"><span>Reputation</span><i><u data-bar="rep"></u></i><b data-live="rep"></b></div><div title="How many people know about you"><span>Awareness</span><i><u data-bar="aw"></u></i><b data-live="aw"></b></div></div>
+    <div class="clock"><div><b data-live="day"></b><span data-live="time"></span></div><div id="speeds" role="group" aria-label="Game speed"></div><button id="dash-b" data-a="dash" aria-label="Dashboard"></button><button id="menu-b" class="ic" aria-label="Menu"></button></div>
+  </header>
+  <aside id="goals" hidden></aside>
+  <div id="feed" role="log" aria-live="polite" hidden></div>
+  <div id="cams" hidden><button class="ic" data-cam="l" aria-label="Rotate left"></button><button class="ic" data-cam="r" aria-label="Rotate right"></button><button class="ic" data-cam="i" aria-label="Zoom in"></button><button class="ic" data-cam="o" aria-label="Zoom out"></button></div>
+  <section id="panel" hidden aria-label="Department"></section>
+  <div id="place" hidden></div>
+  <nav id="dock" hidden aria-label="Departments"></nav>
+  <div id="modal" hidden></div>
+  <section id="start"><div class="intro"><h1>Open for business</h1><p id="boot">Setting up the street. This takes a moment on the first visit.</p></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="js/data.js"></script><script src="js/events.js"></script><script src="js/sim.js"></script><script src="js/world.js"></script><script src="js/dash.js"></script><script src="js/floor.js"></script><script src="js/biz.js"></script><script src="js/scale.js"></script><script src="js/modules.js"></script><script src="js/kpi.js"></script><script src="js/store.js"></script><script src="js/ui.js"></script>
+</body></html>
