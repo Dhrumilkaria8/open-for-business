@@ -1,0 +1,136 @@
+// Products: a picture for each one, what it sells for, and a record of every sale by product.
+// Prices are spread around the usual order price so that the mix as a whole earns the same as one price would.
+const GOODS = { // name, price against the others, how often it is picked, what it is
+  pack: { mono: [1, 1, 'Printed folding boxes for medicine, food and cosmetics.'], corr: [.86, 1.25, 'Strong shipping boxes in brown board.'], mail: [.7, 1.1, 'Light bags for online sellers.'], rigid: [1.75, .6, 'Slow handwork that sells for more.'], label: [.62, .85, 'Labels on rolls and printed tape.'] },
+  cafe: { esp: [.72, .9, 'Short, strong and quick to make.', 'Espresso'], cap: [1.12, 1.2, 'Milk, foam and a dusting of cocoa.', 'Cappuccino'], chai: [.6, 1.15, 'Boiled with ginger and cardamom.', 'Masala chai'] },
+  bike: { punc: [.5, 1.2, 'A quick fix while the customer waits.', 'Puncture repair'], gear: [1, 1, 'Smooth shifting and safe stopping.', 'Gears and brakes'], full: [1.7, .7, 'Every part cleaned, checked and set.', 'Full service'] },
+  studio: { site: [.8, 1.1, 'Pages, photos and a contact form.', 'Business website'], shop: [1.5, .8, 'A shop that takes orders and payments.', 'Online shop'], fixes: [.45, 1, 'Small changes for past clients.', 'Updates and fixes'] },
+  fashion: { tee: [.65, 1.2, 'Soft cotton in every size.', 'Cotton T-shirt'], kurta: [1.05, 1.1, 'Straight cut with a buttoned neck.', 'Cotton kurta'], dress: [1.35, .8, 'Light cloth with a gathered waist.', 'Summer dress'] }
+};
+const NEWX = { pack: [1.2, 1.05, 1.15, .8, 2.1], cafe: [1.1, 2.2, 1.3, 1, 1.6], bike: [.9, 2.4, 2, 2.6, 3.2], studio: [.7, 1.4, .8, 1, 2.6], fashion: [1.5, 2.4, 1.6, 1.2, 3] }; // price of each product developed in the lab
+
+// --- pictures ---------------------------------------------------------------
+const Pic = {
+  p: (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`, l: (d, c, w = 3) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,
+  c: (x, y, r, f, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`, r: (x, y, w, h, f, q = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}"/>`,
+  box(x, y, a, b, h, c, top = '#ffffff70') { const A = a / 2, B = b / 2; return this.p(`M${x} ${y}l${-a} ${-A}v${-h}l${a} ${A}z`, c) + this.p(`M${x} ${y}l${b} ${-B}v${-h}l${-b} ${B}z`, c) + this.p(`M${x} ${y}l${b} ${-B}v${-h}l${-b} ${B}z`, '#2d214038') + this.p(`M${x} ${y - h}l${-a} ${-A}l${b} ${-B}l${a} ${A}z`, c) + this.p(`M${x} ${y - h}l${-a} ${-A}l${b} ${-B}l${a} ${A}z`, top); },
+  bike(c, x = 0) { return this.c(32 + x, 66, 17, 'none', 'stroke="#3a2f4a" stroke-width="4"') + this.c(88 + x, 66, 17, 'none', 'stroke="#3a2f4a" stroke-width="4"') + this.l(`M${32 + x} 66l14-28h30l12 28M${46 + x} 38l12 28h-26M${58 + x} 66l18-28`, c, 5) + this.l(`M${40 + x} 32h12M${76 + x} 38l-3-10h9`, '#3a2f4a', 4) + this.c(58 + x, 66, 5, '#3a2f4a'); },
+  phone(x, y, k, body) { return this.r(x, y, 40, 72, '#3a2f4a', 7) + this.r(x + 4, y + 6, 32, 58, '#fff', 3) + this.r(x + 4, y + 6, 32, 13, k, 3) + body; },
+  screen(k, body) { return this.r(16, 18, 88, 56, '#3a2f4a', 6) + this.r(20, 22, 80, 48, '#fff', 3) + this.r(20, 22, 80, 9, k, 3) + this.p('M52 74h16l4 12H48z', '#b9aec6') + this.r(38, 84, 44, 5, '#8a7f99', 2) + body; },
+  tee: 'M44 20l-26 12 8 18 12-5v41h44V45l12 5 8-18-26-12c-5 9-27 9-32 0z',
+  wrench: 'M30 22a14 14 0 0118 18l34 34a7 7 0 01-10 10L38 50a14 14 0 01-18-18l9 9 9-2 2-9z',
+  draw(k, c) { // c is the company colour
+    const K = '#c99a62', W = '#f6f1ea', I = '#3a2f4a', Y = '#ffcb3d', G = '#4d9a5b', R = '#c0395a', q = this;
+    return ({
+      // packaging
+      mono: () => q.box(46, 88, 16, 26, 52, W) + q.p('M46 72l26-13v-20l-26 13z', c) + q.p('M46 72l-16-8v-20l16 8z', c) + q.l('M51 78l14-7', '#8a7f99', 2) + q.box(82, 86, 12, 20, 30, '#ffd9e2') + q.p('M82 72l20-10v-8l-20 10z', R),
+      corr: () => q.box(60, 92, 42, 42, 38, K) + q.p('M34 41l42-21 8 4-42 21z', '#e9cf9f') + q.p('M34 41l8 4v12l-8-4z', '#e9cf9f') + q.l('M74 76v-14M70 66l4-6 4 2M86 70v-14M82 60l4-6 4 2', '#6e4a22', 2.5) + q.p('M24 66l14 7v9l-14-7z', '#fff'),
+      mail: () => q.p('M34 24l58 6-6 60-58-6z', '#5b6b8c') + q.p('M34 24l58 6-1.300 12-58-6z', '#7f8fb0') + q.p('M42 48l34 3.500-2.600 26-34-3.500z', '#fff') + q.l('M47 55l20 2M46.300 61l14 1.500', '#8a7f99', 2.5) + q.l('M46 68l1 5M51 68.500l.6 5M55 69l-.4 5M60 69.500l-.5 5M64 70l-.5 5', I, 2),
+      rigid: () => q.box(60, 92, 34, 34, 24, '#7c2743') + q.box(60, 64, 37, 37, 10, '#9c3354') + q.p('M40 44l37-18.500 6 3L46 47z', Y) + q.p('M80 44L43 25.500l-6 3L74 47z', Y) + q.p('M43 82l6 3V61l-6-3zM71 85l6-3V58l-6 3z', Y) + q.p('M60 36c-14-14-22-4-14 2zM60 36c14-14 22-4 14 2z', '#ffb700'),
+      label: () => q.c(46, 58, 28, '#fff', `stroke="${c}" stroke-width="9"`) + q.c(46, 58, 11, K) + q.c(46, 58, 6, '#fbf8fd') + q.p('M46 81.500h52v9H46z', c) + q.r(78, 24, 28, 34, '#fff', 4) + q.r(82, 29, 20, 10, Y, 2) + q.l('M84 45h16M84 51h10', '#8a7f99', 2.5),
+      pack0: () => q.box(60, 92, 44, 36, 18, W) + q.p('M16 52l36-18v-26l-36 18z', c) + q.p('M16 52l44 22 36-18-44-22z', '#e4d6c4') + q.p('M34 54l30-15 14 7-30 15z', Y) + [[24, 32], [34, 27], [44, 22], [24, 42], [34, 37], [44, 32]].map(([a, b]) => q.c(a, b, 2.4, '#ffffffc0')).join(''),
+      pack1: () => q.p('M26 30h34v58H26z', K) + q.p('M60 30l10-6v58l-10 6z', '#a97c46') + q.p('M26 30l10-6h34l-10 6z', '#8c6536') + q.l('M36 28c0-16 14-16 14 0', '#6e4a22', 3) + q.p('M43 70c-14-8-8-22 4-24 6 12 4 20-4 24z', G) + q.l('M43 72l3-18', '#fff', 2) + q.box(88, 90, 14, 14, 22, '#b98a52'),
+      pack2: () => q.p('M34 40h52l-7 50H41z', W) + q.p('M34 40h52l-2 14H36z', c) + q.p('M34 40l8-14h36l8 14z', '#fff') + q.p('M34 40l8-14h36l8 14z', '#2d214014') + q.l('M48 26c2-14 22-14 24 0', '#8a7f99', 2.5) + q.c(60, 71, 10, '#dff0e2') + q.l('M55 71l4 4 7-8', G, 3),
+      pack3: () => q.box(60, 90, 46, 46, 16, '#a9a08c') + [[60, 40], [40, 50], [80, 50], [60, 60]].map(([a, b]) => q.p(`M${a - 15} ${b + 10}l15-7.500 15 7.500-15 7.500z`, '#6f6756') + q.p(`M${a - 6} ${b + 9}v-13a6 4 0 0112 0v13a6 4 0 01-12 0z`, c) + `<ellipse cx="${a}" cy="${b - 4}" rx="6" ry="3.500" fill="#fff9"/>`).join(''),
+      pack4: () => q.box(60, 92, 44, 34, 16, '#33264f') + q.p('M16 54l34-17v-30l-34 17z', '#463560') + q.p('M16 54l44 22 34-17-44-22z', '#e9d9b0') + q.p('M21 47l24-12v-19l-24 12z', 'none', `stroke="${Y}" stroke-width="2"`) + q.c(55, 57, 9, Y) + q.c(55, 55, 9, '#ffe08a') + q.p('M66 90l20-10v-4l-20 10z', Y),
+      // coffee bar
+      esp: () => q.p('M24 80h72c-4 10-68 10-72 0z', '#e2d9ea') + q.p('M38 48h40l-5 32H43z', '#fff') + `<ellipse cx="58" cy="48" rx="20" ry="6" fill="#5a3520"/><ellipse cx="58" cy="47" rx="13" ry="3" fill="#b9783f"/>` + q.l('M77 54c14-2 14 16-2 16', '#fff', 5) + q.l('M52 36c-4-6 4-8 0-14M64 36c-4-6 4-8 0-14', '#b9aec6', 3),
+      cap: () => q.p('M18 78h84c-6 12-78 12-84 0z', '#e2d9ea') + q.p('M28 42h60c0 24-10 38-30 38S28 66 28 42z', c) + `<ellipse cx="58" cy="42" rx="30" ry="10" fill="#fff"/><ellipse cx="58" cy="42" rx="25" ry="7.500" fill="#c98a4b"/>` + q.p('M58 48c-16-6-10-12-4-9 2 1 4 3 4 3s2-2 4-3c6-3 12 3-4 9z', '#fff4e0') + q.l('M87 48c16-2 14 18-5 18', c, 5),
+      chai: () => q.p('M40 28h40l-5 60H45z', '#e8f1f5') + q.p('M42 42h36l-4 44H46z', '#c4783a') + `<ellipse cx="60" cy="42" rx="18" ry="4" fill="#dea36a"/>` + q.l('M50 34l3 50M60 34v50M70 34l-3 50', '#ffffff80', 3) + q.p('M88 84l8-12 5 4-9 11z', '#8a5a35') + q.c(28, 84, 4, G) + q.c(20, 80, 4, G) + q.l('M54 22c-3-5 3-7 0-12M66 22c-3-5 3-7 0-12', '#b9aec6', 3),
+      cafe0: () => q.p('M36 24h48l4 66H32z', '#5a3520') + q.p('M36 24h48v-8H36z', '#3f2415') + q.r(42, 42, 36, 30, '#fff4e0', 4) + `<ellipse cx="60" cy="57" rx="7" ry="10" fill="${c}" transform="rotate(25 60 57)"/>` + q.l('M56 65c6-4 1-9 8-16', '#fff', 2),
+      cafe1: () => `<ellipse cx="60" cy="60" rx="46" ry="28" fill="#e2d9ea"/><ellipse cx="60" cy="57" rx="46" ry="28" fill="#fff"/>` + q.p('M34 52c0-12 14-14 20-8 10-2 14 10 6 16-6 6-26 4-26-8z', '#fffaf0', 'stroke="#e9e0d0" stroke-width="2"') + q.c(47, 53, 6.5, '#ffb700') + q.p('M66 44l22-4 4 14-22 5z', '#c98a4b') + q.p('M69 46l17-3 2 9-17 4z', '#ecc48a') + q.c(60, 73, 5, '#d8433a') + q.c(73, 71, 5, '#d8433a') + q.p('M36 68c4-6 10-4 12 2-4 4-10 3-12-2z', G),
+      cafe2: () => q.p('M40 22h40l-6 68H46z', '#dcecf2') + q.p('M42 36h36l-5 52H47z', '#4a2a18') + q.p('M48 38l11-3 3 11-11 3zM62 50l11 2-2 11-11-2zM50 58l10 3-3 10-10-3z', '#ffffff66') + q.l('M66 34l8-24', c, 5) + q.l('M46 28l3 44', '#ffffff90', 3),
+      cafe3: () => q.p('M22 66c-2-24 24-38 40-36 22 0 40 16 36 36-8-2-12-8-14-14-6 6-14 8-22 8-10 0-16-2-22-8-2 8-8 14-18 14z', '#d98f3d') + q.l('M46 36l-6 16M60 31v28M76 36l7 15', '#a8642a', 4) + q.p('M24 78h72l-6 10H30z', '#fff') + q.p('M24 78h72l-2 4H26z', c),
+      cafe4: () => q.r(36, 26, 48, 62, c, 4) + `<ellipse cx="60" cy="88" rx="24" ry="6" fill="${c}"/><ellipse cx="60" cy="88" rx="24" ry="6" fill="#2d214030"/>` + `<ellipse cx="60" cy="26" rx="24" ry="7" fill="#e8dfd0"/><ellipse cx="60" cy="24" rx="20" ry="5" fill="#c9bda8"/>` + q.r(36, 44, 48, 26, '#fff4e0') + q.p('M60 47l3 7 7 .6-5.500 4.600 1.700 7L60 62.500l-6.200 3.700 1.700-7L50 54.600l7-.6z', Y),
+      // bike workshop
+      punc: () => q.c(56, 56, 32, 'none', `stroke="${I}" stroke-width="9"`) + q.c(56, 56, 23, 'none', 'stroke="#b9aec6" stroke-width="3"') + q.l('M56 33v46M33 56h46M40 40l32 32M72 40L40 72', '#cfc6da', 2) + q.r(70, 22, 30, 20, '#e4572e', 6) + q.l('M77 32h16M85 26v12', '#fff', 3),
+      gear: () => q.c(50, 54, 27, 'none', `stroke="${c}" stroke-width="10" stroke-dasharray="10 7"`) + q.c(50, 54, 22, c) + q.c(50, 54, 12, '#fff') + q.c(50, 54, 5, I) + q.c(88, 72, 14, 'none', `stroke="${I}" stroke-width="6" stroke-dasharray="6 4"`) + q.c(88, 72, 10, I) + q.c(88, 72, 4, '#fff') + q.l('M56 28l34 30M46 82l38 5', '#8a7f99', 3),
+      full: () => q.bike(c) + q.p('M88 14l6 0 3 5-3 5h-6l-3-5z', Y) + q.p('M20 20l3 6 6 3-6 3-3 6-3-6-6-3 6-3z', Y),
+      bike0: () => q.p(q.wrench, '#8894a6') + q.c(82, 36, 20, '#fff', `stroke="${c}" stroke-width="5"`) + q.l('M82 24v12l8 5', I, 4),
+      bike1: () => q.c(60, 54, 36, 'none', `stroke="${I}" stroke-width="6"`) + q.c(60, 54, 30, 'none', `stroke="${c}" stroke-width="5"`) + [0, 1, 2, 3, 4, 5, 6, 7].map(i => q.l(`M60 54L${(60 + 28 * Math.cos(i * .785)).toFixed(1)} ${(54 + 28 * Math.sin(i * .785)).toFixed(1)}`, Y, 3)).join('') + q.c(60, 54, 7, I),
+      bike2: () => q.bike(c) + q.r(44, 46, 26, 10, I, 3) + q.p('M98 12l-14 18h9l-4 14 15-19h-9z', '#ffb700'),
+      bike3: () => q.bike(c) + q.l('M42 14a20 9 0 0136 0M78 14l2-7M78 14l-8-1', G, 4) + q.p('M94 22h18v14l-9 8-9-8z', Y) + q.l('M99 29l3 3 5-6', I, 2.5),
+      bike4: () => q.l('M26 74l20-46h40l14 40M46 28l18 46H26M64 74l22-46', c, 9) + q.l('M38 22h16M86 28l-3-10h12', I, 5) + q.c(26, 74, 6, I) + q.c(64, 74, 7, I) + q.l('M50 34h30', '#ffffff90', 3),
+      // app studio
+      site: () => q.screen(c, q.r(25, 36, 34, 18, '#dfe4ff', 2) + q.p('M27 54l9-11 7 7 5-5 9 9z', '#7a8be0') + q.l('M66 39h28M66 46h28M66 53h18', '#cfc6da', 3) + q.r(25, 59, 22, 7, Y, 3)),
+      shop: () => q.phone(24, 14, c, q.r(32, 38, 11, 11, '#ffd9e2', 2) + q.r(47, 38, 11, 11, '#d5eedd', 2) + q.r(32, 53, 11, 11, '#dfe4ff', 2) + q.r(47, 53, 11, 11, '#ffe9b0', 2)) + q.p('M72 48h32l-4 38H76z', Y) + q.l('M80 52c0-16 16-16 16 0', I, 3),
+      fixes: () => q.phone(30, 14, c, q.l('M40 42h20M40 49h20M40 56h12', '#cfc6da', 3)) + `<g transform="translate(46 38) scale(.62)">${q.p(q.wrench, '#8894a6')}</g>` + q.c(88, 34, 11, G) + q.l('M83 34l4 4 6-8', '#fff', 3),
+      studio0: () => q.r(42, 14, 52, 58, '#cfc6da', 5) + q.r(34, 20, 52, 58, '#e8e1f2', 5) + q.r(26, 26, 52, 60, '#fff', 5) + q.r(26, 26, 52, 12, c, 5) + q.r(32, 44, 18, 16, '#dfe4ff', 2) + q.r(54, 44, 18, 16, '#ffe9b0', 2) + q.l('M33 68h38M33 75h24', '#cfc6da', 3),
+      studio1: () => q.r(24, 22, 72, 64, '#fff', 6) + q.r(24, 22, 72, 16, c, 6) + q.l('M40 16v12M80 16v12', I, 5) + [0, 1, 2, 3].map(a => [0, 1, 2].map(b => q.r(32 + a * 15, 44 + b * 13, 10, 8, a === 2 && b === 1 ? c : '#e8e1f2', 2)).join('')).join('') + q.c(92, 78, 13, G) + q.l('M86 78l4 4 8-9', '#fff', 3.5),
+      studio2: () => q.p('M60 12l34 12v24c0 22-16 34-34 42-18-8-34-20-34-42V24z', c) + q.p('M60 12l34 12v24c0 22-16 34-34 42z', '#2d214024') + q.p('M60 68C34 52 44 32 56 38l4 4 4-4c12-6 22 14-4 30z', '#fff'),
+      studio3: () => q.screen(c, q.r(27, 52, 8, 14, '#7a8be0', 1) + q.r(39, 45, 8, 21, '#7a8be0', 1) + q.r(51, 49, 8, 17, '#7a8be0', 1) + q.r(63, 40, 8, 26, Y, 1) + q.l('M76 60l7-9 5 4 7-12', G, 3)),
+      studio4: () => q.p('M60 90l-40-14 40-14 40 14z', '#8c7bb0') + q.p('M60 74L20 60l40-14 40 14z', '#b9a8dc') + q.p('M60 58L20 44l40-14 40 14z', c) + q.p('M60 50l-14-6 14-5 14 5z', '#ffffffb0') + q.l('M60 30V14M52 20l8-8 8 8', Y, 4),
+      // clothing label
+      tee: () => q.p(q.tee, c) + q.p('M44 20c5 9 27 9 32 0l-4-2c-4 5-20 5-24 0z', '#ffffff90') + q.c(60, 52, 9, '#ffffffd0') + q.p('M38 45v41h6V42z', '#2d21401c'),
+      kurta: () => q.p('M46 12l-24 14 6 36 10-2v32h44V60l10 2 6-36-24-14c-4 6-24 6-28 0z', '#f3e6cf') + q.p('M57 16h6v32h-6z', c) + [22, 30, 38].map(y => q.c(60, y, 1.8, '#fff')).join('') + q.l('M46 12c4 6 24 6 28 0M29 58l9-2M91 58l-9-2M38 88h44', c, 3),
+      dress: () => q.p('M48 14h5l2 12h10l2-12h5l2 28 20 46c-20 6-48 6-68 0l20-46z', c) + q.p('M46 42h28l1 6H45z', Y) + [[44, 66], [58, 60], [72, 68], [52, 78], [66, 80], [82, 82], [38, 80]].map(([a, b]) => q.c(a, b, 2.6, '#ffffffb0')).join(''),
+      fashion0: () => q.l('M16 20h88M24 20v70M96 20v70M16 90h16M88 90h16', I, 4) + q.p('M34 30l8-6 8 6v40H34z', c) + q.p('M54 30l8-6 8 6v48H54z', '#e6d8c0') + q.p('M74 30l8-6 8 6v34H74z', '#46618f') + q.l('M42 24v-4M62 24v-4M82 24v-4', '#8a7f99', 2.5),
+      fashion1: () => q.p('M44 14l-20 10-4 54h14l2-30v42h48V48l2 30h14l-4-54-20-10-16 24z', '#4a4468') + q.p('M50 14h20L60 38z', '#fff') + q.p('M58 20h4l3 16-5 5-5-5z', c) + q.p('M44 14l16 26-8 6-14-24zM76 14L60 40l8 6 14-24z', '#5f5880') + q.l('M36 30c-12 30 60 26 46 58', Y, 5) + q.c(60, 62, 2, '#fff') + q.c(60, 74, 2, '#fff'),
+      fashion2: () => q.p('M38 14h44l8 76H68l-8-48-8 48H30z', '#46618f') + q.p('M38 14h44l1 9H37z', '#35496e') + q.l('M42 28c0 8-4 8-6 8M78 28c0 8 4 8 6 8M60 22v14', '#e0b25a', 2) + q.r(63, 27, 13, 12, '#577ab0', 2) + q.c(60, 18, 2.2, Y) + q.l('M31 84h20M69 84h20', '#8fa8cf', 3),
+      fashion3: () => q.p(q.tee, '#a9b89a') + q.p('M38 78h44v8H38z', '#8a9a7a') + q.l('M52 54l8-12 8 12M70 58l-4 10H54M50 64l-3-8', '#fff', 4) + q.p('M65 53l6 4 1-8zM56 63v9l-6-4z', '#fff'),
+      fashion4: () => q.p('M50 12h20l-3 24 26 54c-20 4-46 4-66 0l26-54z', '#7a2f63') + q.p('M60 36l33 54c-10 2-20 3-33 3z', '#2d214024') + q.p('M50 12l10 10 10-10-2 24H52z', c) + q.l('M52 36h16', Y, 4) + [[30, 24], [96, 30], [92, 12]].map(([a, b]) => q.p(`M${a} ${b - 6}l2 4 4 2-4 2-2 4-2-4-4-2 4-2z`, Y)).join('')
+    }[k] || q.draw.bind(q, 'corr', c))();
+  }
+};
+
+// --- which products are on sale, and the record of each sale --------------
+const Prod = {
+  days: 7, sort: 'r', open: null, memo: {},
+  init() { S.pr ||= { from: S.day, n: {} }; S.kp.p ||= {}; },
+  keys: () => S.type !== 'pack' ? Object.keys(GOODS[S.type]) : S.lines?.length && Real.on() ? S.lines : ['corr', 'mono', 'mail'],
+  name(id) { const g = GOODS[S.type][id]; return g ? g[3] || LINES[id][0] : /^p\d/.test(id) ? T().projects[+id.slice(1)] : S.pr.n[id]?.n || 'An earlier design'; },
+  about(id) { const g = GOODS[S.type][id]; return g ? g[2] : id[0] === 'p' ? 'Developed in your own product lab.' : 'Your own design from the design studio.'; },
+  list() { // everything on sale now: x is its price against the average, w how often customers pick it
+    const key = `${S.gid}|${S.type}|${S.day}|${S.done}|${S.lines}|${!!S.real}|${(S.designs || []).map(d => d.id)}|${S.done.map(i => S.big?.ver?.[i] || 0)}`; if (this.lk === key && this.ls === S) return this.ll;
+    const l = this.keys().map(id => ({ id, x: GOODS[S.type][id][0], w: GOODS[S.type][id][1] }));
+    S.done.forEach(i => l.push({ id: 'p' + i, x: NEWX[S.type][i], w: .7 + (S.big?.ver?.[i] || 0) * .08 }));
+    (S.designs || []).forEach(d => { d.id ??= S.nid++; const id = 'd' + d.id; S.pr.n[id] ||= { n: d.name, m: d.m, l: d.l }; l.push({ id, x: .9 + d.score / 140 + d.m * .08, w: Math.max(.1, d.score / 100 * (1 - (S.day - d.day) / 18)) }); });
+    const w = l.reduce((a, p) => a + p.w, 0), avg = l.reduce((a, p) => a + p.w * p.x, 0) / w; l.forEach(p => { p.x /= avg; p.w /= w; }); this.lk = key; this.ls = S; return this.ll = l;
+  },
+  pick(l = this.list()) { let r = Math.random(); return l.find(p => (r -= p.w) <= 0) || l[l.length - 1]; },
+  rel(id, l = this.list()) { return l.find(p => p.id === id)?.x ?? 1; },
+  sell(id, n, r, where) { const p = S.kp.p[id] ||= [0, 0, 0, 0, 0, 0, 0]; p[0] += n; p[1] += r; p[2] += n * unitCost(); p[3 + where] += r; }, // orders, sales, materials, then sales at the counter, elsewhere and to clients, and customers lost
+  lose(id) { if (id) (S.kp.p[id] ||= [0, 0, 0, 0, 0, 0, 0])[6]++; },
+  spread(n, amt) { // clients and contracts order across the range
+    if (n < 1 || !(amt > 0)) return; const l = this.list(), c = {}; for (let i = 0; i < n; i++) { const p = this.pick(l); c[p.id] = (c[p.id] || 0) + 1; }
+    const tot = Object.keys(c).reduce((a, k) => a + c[k] * this.rel(k, l), 0); for (const k in c) this.sell(k, c[k], amt * c[k] * this.rel(k, l) / tot, 2);
+  },
+  tidy(kp) { for (const k in kp.p) kp.p[k] = kp.p[k].map(v => Math.round(v * 100) / 100); const used = new Set([...S.books, { k: kp }].flatMap(b => Object.keys(b.k?.p || {}))); for (const k in S.pr.n) if (!used.has(k) && !S.designs.some(d => 'd' + d.id === k)) delete S.pr.n[k]; },
+  // --- reading it back
+  rows(n = this.days) { const b = S.books.filter(b => b.k?.p); return n && b.length ? b.slice(-n) : S.phase === 'night' && b.length ? b.slice(-1) : [{ day: S.day, k: S.kp }]; },
+  add(rows) { const o = {}; rows.forEach(b => { for (const k in b.k.p) { const t = o[k] ||= [0, 0, 0, 0, 0, 0, 0]; b.k.p[k].forEach((v, i) => t[i] += v); } }); return o; },
+  best(rows = this.rows()) { const o = this.add(rows); return Object.keys(o).filter(k => o[k][0]).sort((a, b) => o[b][1] - o[a][1]); },
+  svg(id, cls = '') { const n = S.pr.n[id], key = /^p\d/.test(id) ? S.type + id.slice(1) : id; if (n || id[0] === 'd' && !GOODS[S.type][id]) return n ? `<i class="pim ${cls}">${Play.art(n)}</i>` : `<i class="pim ${cls}"></i>`; const m = key + S.color; return `<i class="pim ${cls}">${this.memo[m] ||= `<svg viewBox="0 0 120 100" aria-hidden="true">${Pic.draw(key, S.color)}</svg>`}</i>`; },
+  b: (id, t, c = '') => `<button class="btn ${c}" data-a="pd" data-id="${id}">${t}</button>`,
+  chip() { const r = this.rows(1), k = this.best(r)[0]; return `<button data-a="pd" data-id="go" class="bp pch">${this.svg(k || this.list()[0].id)}<span><b>Products and sales</b><small>${k ? `Best seller: ${esc2(this.name(k))}` : 'See what you sell'}</small></span></button>`; },
+  strip(rows, n = 3) { const o = this.add(rows); return this.best(rows).slice(0, n).map(k => `<button class="pst" data-a="pd" data-id="see|${k}">${this.svg(k)}<span><b>${esc2(this.name(k))}</b>${this.num(o[k][0])} sold, ${money(o[k][1])}</span></button>`).join(''); },
+  num: v => Math.round(v).toLocaleString('en-IN') + (Math.round(v) === 1 ? ' order' : ' orders'),
+  span(r) { return !this.days || r[0].k === S.kp ? 'so far today' : r.length === 1 ? `on day ${r[0].day}` : `in the last ${r.length} days`; },
+  head(back) { const n = S.books.some(b => b.k?.p); return `<header>${back ? '<button class="ic" data-a="pd" data-id="all" aria-label="Back to all products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></button>' : ''}<h2 id="mt" tabindex="-1">${back ? 'Product' : 'Products and sales'}</h2>${CLOSE}</header><div>${n ? `<div class="seg pdr" role="group" aria-label="Period">${[...(S.phase === 'night' ? [] : [[0, 'Today']]), [1, 'Last day'], [7, '7 days'], [30, '30 days']].map(([d, t]) => `<button data-a="pd" data-id="d|${d}" aria-pressed="${this.days === d}">${t}</button>`).join('')}</div>` : ''}`; },
+  note() { const br = S.big?.net && Big.branches(); return `<p class="note">Prices are for one order. Every order uses the same amount of ${T().stock}. Clients and contracts count here when their orders are finished, and reach your accounts when they pay.${br ? ' Sales in your branches are not included.' : ''}${S.pr.from > 1 ? ` Product sales have been recorded since day ${S.pr.from}.` : ''}</p>`; },
+  html() {
+    if (S.phase === 'night' && !this.days) this.days = 1; return `<div class="card dash prd" role="dialog" aria-modal="true" aria-labelledby="mt">${this.open ? this.one(this.open) : this.all()}</div></div>`;
+  },
+  all() {
+    const r = this.rows(), o = this.add(r), live = this.list(), ids = [...new Set([...live.map(p => p.id), ...Object.keys(o)])], z = [0, 0, 0, 0, 0, 0, 0], v = k => o[k] || z, keep = k => v(k)[1] - v(k)[2];
+    const f = { r: k => v(k)[1], u: k => v(k)[0], p: k => v(k)[0] ? v(k)[1] / v(k)[0] : 0, m: keep }[this.sort]; ids.sort((a, b) => f(b) - f(a));
+    const t = ids.reduce((a, k) => a.map((x, i) => x + v(k)[i]), z), best = this.best(r)[0], b = S.books.filter(b => b.k?.p), pre = this.days && b.length >= this.days * 2 ? this.add(b.slice(-this.days * 2, -this.days)) : null, was = pre && Object.values(pre).reduce((a, x) => a + x[1], 0), pc = was ? Math.round((t[1] / was - 1) * 100) : null;
+    const next = T().projects.map((n, i) => i).filter(i => !S.done.includes(i)), cell = (l, x, s = '') => `<div><span>${l}</span><strong>${x}</strong>${s}</div>`;
+    return `${this.head()}<div class="phl">${this.svg(best || live[0].id, 'big')}<div><p class="hl">${best ? `${esc2(this.name(best))} ${/s$/.test(this.name(best)) ? 'are' : 'is'} your best seller` : 'No sales yet'}</p><p class="hs">${best ? `${money(v(best)[1])} of the ${money(t[1])} sold ${this.span(r)}, ${Math.round(v(best)[1] / t[1] * 100)}% of the total.` : 'Sales show here as soon as customers buy.'}</p></div></div>
+      <div class="kpis"><div><span>Product sales</span><b>${money(t[1])}</b><small>${pc === null ? '' : pc === 0 ? 'Same as the period before' : `${pc > 0 ? 'Up' : 'Down'} ${Math.abs(pc)}% on the period before`}</small></div><div><span>Orders sold</span><b>${Math.round(t[0]).toLocaleString('en-IN')}</b><small>${t[6] ? `${Math.round(t[6]).toLocaleString('en-IN')} customer${Math.round(t[6]) === 1 ? '' : 's'} left without one` : 'Nobody left without one'}</small></div><div><span>Average price</span><b>${t[0] ? money(t[1] / t[0]) : '–'}</b><small>for one order</small></div><div><span>Left after materials</span><b>${money(t[1] - t[2])}</b><small>${t[1] ? `${Math.round((1 - t[2] / t[1]) * 100)}% of sales` : ''}</small></div></div>
+      <h3>What you sell</h3><div class="seg pso" role="group" aria-label="Sort by">${[['r', 'By sales'], ['u', 'By orders'], ['p', 'By price'], ['m', 'By money left']].map(([k, n]) => `<button data-a="pd" data-id="s|${k}" aria-pressed="${this.sort === k}">${n}</button>`).join('')}</div>
+      <div class="pl">${ids.map(k => { const x = v(k), on = live.find(p => p.id === k); return `<button class="pr1" data-a="pd" data-id="see|${k}">${this.svg(k)}<div class="pn"><b>${esc2(this.name(k))}</b>${on ? '' : '<span>No longer on sale</span>'}<i class="bar"><u style="width:${t[1] ? x[1] / t[1] * 100 : 0}%"></u></i><span>${t[1] ? Math.round(x[1] / t[1] * 100) : 0}% of sales</span></div>${cell('Price today', on ? money(priceNow() * on.x) : '–')}${cell('Orders sold', Math.round(x[0]).toLocaleString('en-IN'))}${cell('Sales', money(x[1]))}${cell('After materials', money(x[1] - x[2]))}</button>`; }).join('')}</div>${this.note()}
+      <div class="btns">${Guide.tab('fin') ? '<button class="btn alt" data-a="dashgo" data-id="fin">Change your prices</button>' : ''}${S.type === 'pack' && Real.on() && Guide.tab('ops') ? '<button class="btn alt" data-a="dashgo" data-id="ops">Change what you make</button>' : ''}</div>
+      ${next.length ? `<h3>Not on sale yet</h3><div class="psh">${next.map(i => `<div>${this.svg('p' + i)}<b>${T().projects[i]}</b><span>${S.project === i ? 'Being developed now' : 'Develop it in Product'}</span></div>`).join('')}</div>` : ''}`;
+  },
+  one(id) {
+    const r = this.rows(), x = this.add(r)[id] || [0, 0, 0, 0, 0, 0, 0], on = this.list().find(p => p.id === id), all = Object.values(this.add(r)).reduce((a, v) => a + v[1], 0), ch = S.books.filter(b => b.k?.p).slice(-Math.max(7, this.days || 7)), g = b => b.k.p[id] || [0, 0, 0], mx = Math.max(1, ...ch.map(b => g(b)[1])), kv = (n, v) => `<div class="kv"><span>${n}</span><b>${v}</b></div>`;
+    const cost = unitCost(), now = on ? priceNow() * on.x : 0, every = Math.ceil(ch.length / 10);
+    return `${this.head(true)}<div class="phl">${this.svg(id, 'big')}<div><p class="hl">${esc2(this.name(id))}</p><p class="hs">${this.about(id)}</p><p class="ptg">${on ? `${money(now)} an order today` : 'No longer on sale'}</p>${on ? `<p class="note">Materials cost ${money(cost)}, so each one leaves ${money((Math.round(now * RUPEE) - Math.round(cost * RUPEE)) / RUPEE)}.</p>` : ''}</div></div>
+      <div class="kpis"><div><span>Orders sold</span><b>${Math.round(x[0]).toLocaleString('en-IN')}</b><small>${this.span(r)}</small></div><div><span>Sales</span><b>${money(x[1])}</b><small>${all ? `${Math.round(x[1] / all * 100)}% of all products` : ''}</small></div><div><span>Average price paid</span><b>${x[0] ? money(x[1] / x[0]) : '–'}</b><small>after client rates and extras</small></div><div><span>Left after materials</span><b>${money(x[1] - x[2])}</b><small>${x[1] ? `${Math.round((1 - x[2] / x[1]) * 100)}% of its sales` : ''}</small></div></div>
+      <div class="two"><section><h3>Sales by day</h3>${ch.length ? `<div class="pbars" role="img" aria-label="Sales by day. The table below lists every value.">${ch.map((b, i) => `<div title="Day ${b.day}: ${money(g(b)[1])}, ${this.num(g(b)[0])}"><i><u style="height:${g(b)[1] / mx * 100}%"></u></i><span>${(ch.length - 1 - i) % every ? '' : b.day}</span></div>`).join('')}</div><p class="note">Best day shown: ${money(Math.max(...ch.map(b => g(b)[1])))}.</p>` : '<p class="blank">Close your first day to start this chart.</p>'}</section>
+      <section><h3>Who bought it</h3>${kv('Customers at the counter', money(x[3]))}${kv('Your other setups', money(x[4]))}${kv('Regular clients and contracts', money(x[5]))}${kv('Customers who left without it', Math.round(x[6]).toLocaleString('en-IN'))}</section></div>
+      ${ch.length ? `<details><summary>Day-by-day table</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Orders</th><th>Average price</th><th>Sales</th><th>After materials</th></tr></thead><tbody>${ch.slice().reverse().map(b => { const v = g(b); return `<tr><td>${b.day}</td><td>${Math.round(v[0])}</td><td>${v[0] ? money(v[1] / v[0]) : '–'}</td><td>${money(v[1])}</td><td>${money(v[1] - v[2])}</td></tr>`; }).join('')}</tbody></table></div></details>` : ''}${this.note()}<div class="btns">${this.b('all', 'All products', 'alt')}</div>`;
+  },
+  act(x) { const [a, b] = x.split('|'); if (a === 'go' || a === 'all') this.open = null; if (a === 'see') this.open = b; if (a === 'd') this.days = +b; if (a === 's') this.sort = b; }
+};

@@ -146,7 +146,7 @@ const Biz = {
   },
   endDay() {
     S.clients.slice().forEach(c => {
-      const done = c.q - c.left, amt = done * this.worth(c), got = c.q ? done / c.q : 1; c.got = done;
+      const done = c.q - c.left, amt = done * this.worth(c), got = c.q ? done / c.q : 1; c.got = done; Prod.spread(done, amt);
       if (amt > 0) { const i = { id: S.nid++, c: c.id, n: c.n, amt, due: S.day + c.terms }; if (c.terms) S.inv.push(i); else { S.inv.push(i); this.pay(i); } }
       if (c.since === S.day) { c.left = 0; return; } c.mood = clamp(c.mood + (got > .97 ? 2.5 + (70 - c.mood) * .04 : -16 * (1 - got)), 0, 100); c.left = 0;
       if (c.mood < 15) { S.clients = S.clients.filter(x => x !== c); G.rep(-3); log(`${c.n} has left. Too many of their orders arrived late.`, 'bad'); }

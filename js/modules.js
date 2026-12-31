@@ -129,7 +129,7 @@ const Play = {
   pick(o) {
     const h = this.sh; if (!h || h.over) return; h.bad = false; if (o !== h.want[h.step]) { h.st = 0; h.miss++; h.bad = true; bus.emit('deny'); this.next(); if (h.calm && h.n + h.miss >= 10) this.end(); return; }
     if (++h.step < 3) { this.shuffle(); return; } h.n++; h.st++; h.best = Math.max(h.best, h.st); S.did.combo = Math.max(S.did.combo, h.best);
-    const amt = priceNow() * (1 + Math.min(.5, h.st * .05)) * (Mod.has('hands') ? 1.4 : 1); h.sum += amt; S.stock--; S.total += amt; S.today.served++; S.kp.hand++; S.kp.mat += unitCost(); S.stats.served++; S.stats.hand = (S.stats.hand || 0) + 1; book('hands-on sales', amt); if (h.st % 5 === 0) G.rep(.5); bus.emit('tap');
+    const it = Prod.pick(), amt = priceNow() * it.x * (1 + Math.min(.5, h.st * .05)) * (Mod.has('hands') ? 1.4 : 1); Prod.sell(it.id, 1, amt, 0); h.sum += amt; S.stock--; S.total += amt; S.today.served++; S.kp.hand++; S.kp.mat += unitCost(); S.stats.served++; S.stats.hand = (S.stats.hand || 0) + 1; book('hands-on sales', amt); if (h.st % 5 === 0) G.rep(.5); bus.emit('tap');
     if (S.stock < 1) { h.why = `You ran out of ${T().stock}.`; this.end(); } else if (h.calm && h.n + h.miss >= 10) this.end(); else this.next();
   },
   end() { clearInterval(this.iv); if (this.sh) { this.sh.over = true; if (this.sh.n >= 3) S.did.done = 1; } Mod.check(); this.redraw(); save(); },

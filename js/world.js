@@ -279,14 +279,14 @@ const W = {
       if (c.cross) { c.held = (c.held || 0) + f; c.turn = Math.PI; if (c.held < 1.6 && this.cars.some(q => { const d = (15.2 - q.position.x) * Math.sign(q.userData.v); return d > -4.5 && d < 5 && !q.userData.stop; })) return; c.cross = false; c.path = [[c.gx, 18.9]]; return; } // look before crossing
       if (c.stage === 'street') { c.stage = 'door'; c.t = 0; c.turn = Math.PI; if (!this.calm) { c.wave = .62; } bus.emit('bell'); return; }
       c.t += f; if (c.t > (this.calm ? .1 : .6)) { c.stage = 'in'; c.wave = 0; c.hop = this.calm ? 0 : .4; } });
-    this.cust.forEach((c, id) => { if (c.bye && !c.leaving && (c.seen || c.bye.t < this.t)) { this.float(c.bye.text, c.g.position.clone(), c.bye.cls); this.leave(id, c.bye.happy); } });
+    this.cust.forEach((c, id) => { if (c.bye && !c.leaving && (c.seen || c.bye.t < this.t)) { this.float(c.bye.text, c.g.position.clone(), c.bye.cls, 1.6, c.bye.pic); this.leave(id, c.bye.happy); } });
     const wait = [...this.cust.values()].filter(c => !c.leaving && c.stage === 'in');
     wait.forEach((c, i) => { let q = this.n.cust[i]; if (!q) { const j = i - this.n.cust.length; q = { x: clamp(15 + (j % 2) * (j % 4 < 2 ? 1 : -1), 10, 20), z: 17 - Math.floor(j / 3) % 3 }; if (this.n.block[q.z * GW + q.x]) q = { x: 15, z: 17 }; } const goal = `${q.x},${q.z}`; if (c.goal !== goal) { c.goal = goal; c.path = this.route(c.g.position, q.x, q.z); } });
     this.cust.forEach((c, id) => { const w = this.move(c, dt); if (!w) { if (c.leaving) { wipe(c.g); this.cust.delete(id); } else { c.turn = Math.PI; if (c.stage === 'in' && c.goal) c.seen = true; } } });
   },
 
   // Labels that float over the scene ---------------------------------------
-  float(text, pos, cls, life = 1.6) { if (this.floats.length > 16) this.floats.shift().el.remove(); const el = document.createElement('div'); el.className = 'fl ' + cls; el.textContent = text; this.layer.append(el); this.floats.push({ el, pos, life, max: life, y: cls === 'say' ? 2.05 : 1.9, rise: cls === 'say' ? 0 : 1 }); },
+  float(text, pos, cls, life = 1.6, pic = '') { if (this.floats.length > 16) this.floats.shift().el.remove(); const el = document.createElement('div'); el.className = 'fl ' + cls; el.textContent = text; if (pic) el.insertAdjacentHTML('afterbegin', pic); this.layer.append(el); this.floats.push({ el, pos, life, max: life, y: cls === 'say' ? 2.05 : 1.9, rise: cls === 'say' ? 0 : 1 }); },
   say(id, text) { const a = this.people.get(id); if (a) this.float(text, a.g.position, 'say', 3.6); },
   screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.camera); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.hh, v.z]; },
   ground(px, py) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(px / this.w * 2 - 1, 1 - py / this.hh * 2), this.camera); const v = new THREE.Vector3(); return r.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v) ? v : null; },
@@ -319,6 +319,6 @@ const W = {
   }
 };
 bus.on('arrive', (id, ch) => { if (W.ready) W.addCust(id, ch); });
-bus.on('served', (id, amt) => { const c = W.cust.get(id); if (c && !c.leaving) c.bye = { text: '+' + money(amt), cls: 'pay', happy: true, t: W.t + 12 }; }); // paid once they have walked in
+bus.on('served', (id, amt, sat, ch, p) => { const c = W.cust.get(id); if (c && !c.leaving) c.bye = { pic: p && Prod.svg(p), text: '+' + money(amt), cls: 'pay', happy: true, t: W.t + 12 }; }); // paid once they have walked in
 bus.on('lost', (id, why) => { const c = W.cust.get(id); if (c && !c.leaving) { if (why !== 'close' && c.stage === 'in') W.float(why === 'stock' ? 'Sold out' : 'Too slow', c.g.position.clone(), 'bad'); W.leave(id); } });
 bus.on('say', (id, t) => W.say(id, t)); bus.on('gone', id => W.removeStaff(id)); bus.on('world', () => W.rebuild());

@@ -64,7 +64,7 @@ const Real = {
   },
   ops() { // what you make, shown in Operations
     if (!this.on() || S.type !== 'pack') return ''; const wait = S.lineDay ? 3 - (S.day - S.lineDay) : 0, c = this.lineCost();
-    return `<h3>What you make</h3><p class="note">Choose one to three. More lines bring more customers but slow the team with changeovers.${wait > 0 ? ` You can change again in ${many2(wait, 'day')}.` : ''}</p>${Object.entries(LINES).map(([k, l]) => { const on = S.lines.includes(k); return `<div class="row"><div><b>${l[0]}</b><p>${l[3]}</p>${Biz.tags(l[2])}</div>${lb('line|' + k, on ? 'Stop' : `Add, ${money(c)}`, { c: on ? '' : 'alt', off: wait > 0 || S.cash < c || (on ? S.lines.length < 2 : S.lines.length > 2) })}</div>`; }).join('')}
+    return `<h3>What you make</h3><p class="note">Choose one to three. More lines bring more customers but slow the team with changeovers.${wait > 0 ? ` You can change again in ${many2(wait, 'day')}.` : ''}</p>${Object.entries(LINES).map(([k, l]) => { const on = S.lines.includes(k); return `<div class="row">${Prod.svg(k)}<div><b>${l[0]}</b><p>${l[3]}</p>${Biz.tags(l[2])}</div>${lb('line|' + k, on ? 'Stop' : `Add, ${money(c)}`, { c: on ? '' : 'alt', off: wait > 0 || S.cash < c || (on ? S.lines.length < 2 : S.lines.length > 2) })}</div>`; }).join('')}
       <h3>Paper prices today</h3>${Object.keys(PAPER).map(k => { const p = Math.round((this.paper(k) - 1) * 100); return `<div class="kv"><span>${PAPER[k][0]}${S.lines.some(l => LINES[l][1] === k) ? '' : ' (not used)'}</span><b>₹${this.kg(k).toFixed(0)} a kg <span class="${p > 2 ? 'bad' : p < -2 ? 'good' : ''}">${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}%</span></b></div>`; }).join('')}<p class="note">When paper is cheap, buy ahead in Play, Supplier market.</p>`;
   }
 };

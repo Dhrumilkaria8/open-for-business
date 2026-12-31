@@ -22,9 +22,9 @@ function newGame({ type, name, color, founder, real, guide }) {
 }
 const newLook = () => ({ skin: pick(['#f6d3b8', '#e6b48c', '#c98d62', '#9a6440', '#6e4429']), hair: pick(['#2a1c17', '#5a3520', '#8c5a2b', '#d9a441', '#c4502e', '#3a3a48', '#d8d3cc']), cut: Math.floor(rnd(0, 4)), h: rnd(.94, 1.07) });
 // counters for the KPI pages: a arrivals, s sold and r income by channel, hi/ho arrivals and hand-overs by hour
-const blankK = () => ({ a: {}, s: {}, r: {}, sat: 0, n: 0, lw: 0, ls: 0, lc: 0, hand: 0, cu: 0, ok: 0, miss: 0, used: 0, mat: 0, av: 0, rush: 0, exo: 0, exr: 0, hi: Array(14).fill(0), ho: Array(14).fill(0), loan: 0, sold: 0, open: S.cash });
+const blankK = () => ({ p: {}, a: {}, s: {}, r: {}, sat: 0, n: 0, lw: 0, ls: 0, lc: 0, hand: 0, cu: 0, ok: 0, miss: 0, used: 0, mat: 0, av: 0, rush: 0, exo: 0, exr: 0, hi: Array(14).fill(0), ho: Array(14).fill(0), loan: 0, sold: 0, open: S.cash });
 const hourAt = () => clamp(Math.floor(S.min / 60) - 8, 0, 13);
-const trackInit = () => { S.kp ||= blankK(); S.campLog ||= []; S.tg ||= {}; Biz.init(); Big.init(); Life.init(); };
+const trackInit = () => { S.kp ||= blankK(); S.campLog ||= []; S.tg ||= {}; Biz.init(); Big.init(); Life.init(); Prod.init(); };
 const blankLedger = () => ({ day: S.day, rev: {}, exp: {}, invest: 0 });
 
 const T = () => S.real ? Real.t() : TYPES[S.type];
@@ -159,11 +159,11 @@ function nuance() {
 
 // --- the clock ------------------------------------------------------------
 function arrive(ch) {
-  const id = S.nid++, o = { id, at: S.min, ch }; S.queue.push(o); S.kp.a[ch] = (S.kp.a[ch] || 0) + 1; S.kp.hi[hourAt()]++;
+  const id = S.nid++, o = { id, at: S.min, ch, p: Prod.pick().id }; S.queue.push(o); S.kp.a[ch] = (S.kp.a[ch] || 0) + 1; S.kp.hi[hourAt()]++;
   if (S.camps.length) { const ln = S.camps.map(c => Math.log(campX(c))), all = sum(ln), x = 1 - Math.exp(-all); if (all > 0) { o.x = x; o.cs = S.camps.map((c, i) => [c.id, x * ln[i] / all]); } }
   if (ch === 'walk' || ch === 'stall') bus.emit('arrive', id, ch);
 }
-function drop(o, why) { S.queue.splice(S.queue.indexOf(o), 1); S.today.lost++; S.stats.lost++; if (why === 'stock') { S.today.stockout++; S.kp.ls++; } else S.kp.lw++; S.rep = clamp(S.rep + (18 - S.rep) * .35 / T().base, 0, 100); bus.emit('lost', o.id, why); }
+function drop(o, why) { Prod.lose(o.p); S.queue.splice(S.queue.indexOf(o), 1); S.today.lost++; S.stats.lost++; if (why === 'stock') { S.today.stockout++; S.kp.ls++; } else S.kp.lw++; S.rep = clamp(S.rep + (18 - S.rep) * .35 / T().base, 0, 100); bus.emit('lost', o.id, why); }
 function tick() {
   if (S.phase !== 'day' || S.event || S.over) return;
   S.min++; const h = HOURS[S.hours], open = S.min >= h.open && S.min < h.close;
@@ -192,20 +192,20 @@ function tick() {
   if (S.min >= h.close + 30) endDay();
 }
 function serve(o) {
-  const amt = priceNow() * (SETUPS[o.ch]?.cut || 1) * rnd(.85, 1.15), wait = S.min - o.at - 24;
-  book(o.ch === 'walk' ? 'walk-in sales' : setupName(o.ch).toLowerCase(), amt); S.total += amt; S.today.served++; S.stats.served++; S.today.wait += Math.max(0, wait);
+  const amt = priceNow() * (SETUPS[o.ch]?.cut || 1) * rnd(.85, 1.15) * Prod.rel(o.p), wait = S.min - o.at - 24;
+  book(o.ch === 'walk' ? 'walk-in sales' : setupName(o.ch).toLowerCase(), amt); S.total += amt; S.today.served++; S.stats.served++; Prod.sell(o.p, 1, amt, o.ch === 'walk' ? 0 : 1); S.today.wait += Math.max(0, wait);
   const ops = S.staff.filter(p => p.role === 'ops' && here(p)), sk = ops.reduce((a, p) => a + p.skill + (p.trait === 'picky' ? 3 : 0), 0) / (ops.length || 1);
   const sat = clamp(54 + sk * 2.6 + STYLE[S.style].sat + QUAL[S.qual].sat + Biz.sum('sat') + Math.min(12, lvSum('lounge') * 5) + S.done.length * 1.5 + (fair() - S.price) * 40 - (o.ch === 'walk' ? Math.max(0, wait - 8) * .5 : 0), 5, 100);
   const q = S.kp; q.sat += sat; q.n++; q.s[o.ch] = (q.s[o.ch] || 0) + 1; q.r[o.ch] = (q.r[o.ch] || 0) + amt; q.ho[hourAt()]++;
   if (o.x) { q.exo += o.x; q.exr += amt * o.x; o.cs.forEach(([id, f]) => { const c = S.camps.find(c => c.id === id); if (c) { c.o = (c.o || 0) + f; c.r = (c.r || 0) + f * amt; } }); }
-  S.rep = clamp(S.rep + (sat - S.rep) * .32 / T().base, 0, 100); bus.emit('served', o.id, amt, sat, o.ch);
+  S.rep = clamp(S.rep + (sat - S.rep) * .32 / T().base, 0, 100); bus.emit('served', o.id, amt, sat, o.ch, o.p);
 }
-function finishContract(c) { S.contracts.splice(S.contracts.indexOf(c), 1); S.kp.ok++; if (c.credit) { G.rep(3); G.later('creditdue', { who: c.name, pay: c.credit, r: chance(.72 + Math.min(.15, S.pow.fin * .06)) }, 7); log(`${c.name} delivered. They pay ${money(c.credit)} in a week.`, 'good'); return; } book('contracts', c.pay); S.total += c.pay; G.rep(3); log(`${c.name} delivered. ${money(c.pay)} paid.`, 'good'); bus.emit('money', c.pay); }
+function finishContract(c) { S.contracts.splice(S.contracts.indexOf(c), 1); S.kp.ok++; Prod.spread(c.n, c.pay || c.credit); if (c.credit) { G.rep(3); G.later('creditdue', { who: c.name, pay: c.credit, r: chance(.72 + Math.min(.15, S.pow.fin * .06)) }, 7); log(`${c.name} delivered. They pay ${money(c.credit)} in a week.`, 'good'); return; } book('contracts', c.pay); S.total += c.pay; G.rep(3); log(`${c.name} delivered. ${money(c.pay)} paid.`, 'good'); bus.emit('money', c.pay); }
 
 // what moves awareness each night
 const awParts = () => [['Word of mouth from your reputation', (S.rep - 50) * .03], ['Your marketing team', S.pow.mkt * 3 * (1 - S.aw / 100)], ['Campaigns running', S.camps.reduce((a, c) => a + CAMPAIGNS[c.id].aw * (1 + S.pow.mkt * .25) * (1 - S.aw / 130), 0)], ['Regulars bringing friends', S.setups.club?.on ? 1 : 0], ['Strategy, tactics and brand', Biz.sum('aw') * (1 - S.aw / 130)], ['People forgetting you', -Math.max(0, S.aw - 8) * .045]];
 function endDay() {
-  S.queue.slice().forEach(o => { S.queue.splice(S.queue.indexOf(o), 1); S.kp.lc++; bus.emit('lost', o.id, 'close'); });
+  S.queue.slice().forEach(o => { S.queue.splice(S.queue.indexOf(o), 1); S.kp.lc++; Prod.lose(o.p); bus.emit('lost', o.id, 'close'); });
   const kp = S.kp; kp.cap = kp.av; kp.dem = totalDemand(); kp.w = {}; S.staff.forEach(p => kp.w[p.role] = (kp.w[p.role] || 0) + p.wage); kp.on = S.staff.filter(p => p.role === 'ops' && here(p)).length; kp.tn = S.staff.length; kp.abs = S.staff.filter(p => p.away >= S.day).length;
   Mod.endDay(); Biz.endDay(); book('wages', -wages()); book('rent and upkeep', -rent());
   const up = Object.keys(S.setups).filter(k => S.setups[k].on).reduce((a, k) => a + SETUPS[k].up * SIZES[S.setups[k].size][1], 0); if (up) book('setup costs', -up);
@@ -228,7 +228,7 @@ function endDay() {
     p.morale = clamp(p.morale + (target - p.morale) * .22, 0, 100);
   });
   for (const p of G.crew()) if (p.morale < 24 && chance(.35)) { log(`${p.first} has resigned. Morale was too low.`, 'bad'); fire(p.id); break; }
-  const l = S.led; S.books.push({ day: S.day, rev: l.rev, exp: l.exp, invest: l.invest, profit: profitOf(l), revT: sum(l.rev) - (l.rev.funding || 0), cash: S.cash, served: S.today.served, lost: S.today.lost, stockout: S.today.stockout, wait: S.today.served ? S.today.wait / S.today.served : 0, rep: S.rep, aw: S.aw, k: Object.assign(kp, { stock: S.stock + (S.reserve || 0), mor: teamMean('morale'), en: teamMean('energy'), sk: teamMean('skill'), sh: Mod.shares()[0][1], debt: S.loan / loanMax(), desk: (l => l.filter(p => S.seat[p.id]).length / Math.max(1, l.length))(S.staff.filter(p => !p.venture)), risk: S.staff.filter(p => !p.founder && p.morale < 35).length, np: S.done.length, dsc: S.designs.length ? S.designs.reduce((a, d) => a + d.score, 0) / S.designs.length : null }) });
+  Prod.tidy(kp); const l = S.led; S.books.push({ day: S.day, rev: l.rev, exp: l.exp, invest: l.invest, profit: profitOf(l), revT: sum(l.rev) - (l.rev.funding || 0), cash: S.cash, served: S.today.served, lost: S.today.lost, stockout: S.today.stockout, wait: S.today.served ? S.today.wait / S.today.served : 0, rep: S.rep, aw: S.aw, k: Object.assign(kp, { stock: S.stock + (S.reserve || 0), mor: teamMean('morale'), en: teamMean('energy'), sk: teamMean('skill'), sh: Mod.shares()[0][1], debt: S.loan / loanMax(), desk: (l => l.filter(p => S.seat[p.id]).length / Math.max(1, l.length))(S.staff.filter(p => !p.venture)), risk: S.staff.filter(p => !p.founder && p.morale < 35).length, np: S.done.length, dsc: S.designs.length ? S.designs.reduce((a, d) => a + d.score, 0) / S.designs.length : null }) });
   if (S.books.length > 60) S.books.shift(); (S.hist ||= []).push([S.day, Math.round(sum(l.rev) - (l.rev.funding || 0)), Math.round(profitOf(l)), Math.round(S.cash), S.today.served]); if (S.hist.length > 2000) S.hist.shift();
   Chal.endDay(kp); Big.after(); S.stats.bestDay = Math.max(S.stats.bestDay, profitOf(l)); S.phase = 'night'; Big.c = null;
   S.led = { ...blankLedger(), day: S.day + 1, eve: true }; S.kp = blankK(); // money spent this evening belongs to tomorrow
